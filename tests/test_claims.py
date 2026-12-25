@@ -160,11 +160,31 @@ def test_acceptance_rows():
     p = SD["pol"]
     pr = SD["pairs"]
     has(f"P1 {band(p['P1']['mean'], p['P1']['se'], 0, False)}, P1p {band(p['P1p']['mean'], p['P1p']['se'], 0, False)}, **Zeit-Schattenpreis P2 {band(p['P2']['mean'], p['P2']['se'], 0, False)}**")
-    has(f"P2 − P1p = {band(pr['P2-P1p']['mean'], pr['P2-P1p']['se'], 0)}, die reine Erlös-Schwelle à la Littlewood P2v − P1p = {band(pr['P2v-P1p']['mean'], pr['P2v-P1p']['se'], 0)}")
+    has(f"P2 − P1p = {band(pr['P2-P1p']['mean'], pr['P2-P1p']['se'], 0)}, die feste Erlös-Untergrenze P2v − P1p = {band(pr['P2v-P1p']['mean'], pr['P2v-P1p']['se'], 0)}")
     has(f"Neuoptimieren P1pL − P1p = {band(pr['P1pL-P1p']['mean'], pr['P1pL-P1p']['se'], 0)}, Schwelle auf Neuoptimierung P2L − P1pL = {band(pr['P2L-P1pL']['mean'], pr['P2L-P1pL']['se'], 0)}")
     assert abs(pr["P2L-P1pL"]["mean"]) < 1.0 * pr["P2L-P1pL"]["se"] + 1e-9        # nicht nachweisbar
     assert abs(pr["P2v-P1p"]["mean"]) < 2 * pr["P2v-P1p"]["se"] + 1e-9 or pr["P2v-P1p"]["mean"] < 0
     assert pr["P2-P1p"]["mean"] > 2 * pr["P2-P1p"]["se"]                            # der Schattenpreis wirkt belastbar
+
+
+def test_revenue_floor_depends_on_load_and_rollout_row():
+    def cell(rate):
+        return next(c for c in R.sameday_cells(DATA) if c["cfg"] == dict(SD["cfg"], lam=rate))
+    high = [cell(r)["pairs"]["P2v-P1p"] for r in (10.0, 16.0)]
+    has("(40 Morgenaufträge) P2v − P1p = " + " / ".join(band(v["mean"], v["se"], 0) for v in high))
+    assert all(v["mean"] > 2 * v["se"] for v in high)
+    for r in (1.0, 2.0, 4.0):
+        assert cell(r)["par"]["rho_v"] == 0 and cell(r)["pairs"]["P2v-P1p"]["mean"] == 0
+    roll = SD["pairs"]["P4L-P2L"]
+    late = next(c for c in R.sameday_cells(DATA) if c["cfg"] == dict(SD["cfg"], delta=300))["pairs"]["P4L-P2L"]
+    has(f"Im Basisfall P4L − P2L = {band(roll['mean'], roll['se'])} (60 Tage), bei Frist 300 min dagegen {band(late['mean'], late['se'], 0)}")
+    assert late["mean"] < -2 * late["se"]
+
+
+def test_share_is_not_a_minimum_number_of_changes():
+    pol, full = BASE["pol"]["P1.5"], BASE["pol"]["R"]
+    has(f"λ = 1,5 holt im Basisfall schon {pct(pol['gain'] / full['gain'])} % mit {pct(pol['a'] / full['a'])} % der R-Änderungen")
+    assert pol["gain"] / full["gain"] >= R.share(BASE, "P", 50) - 0.005 and pol["a"] / full["a"] < 0.5
 
 
 def test_oracle_rows():

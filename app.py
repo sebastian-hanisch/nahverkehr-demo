@@ -188,7 +188,7 @@ st.caption(f"Volle Neuplanung R dreht in dieser Zelle {F.fmt_num(_rp['a'])} Stop
            f"{F.fmt_num(cell['stats']['gain_per_change'] or 0.0)} Gewinn je Änderung. Anteil am R-Gewinn bei 25 / 50 / 75 % der R-Änderungen (lineare Interpolation der Reglerfamilie, in Klammern das 95-%-Intervall): "
            f"die Änderungsstrafe holt {F.fmt_share(R.share(cell, 'P', 25))} / {F.fmt_share(R.share(cell, 'P', 50))} / {F.fmt_share(R.share(cell, 'P', 75))}, das Einfrieren nach Stopps "
            f"{F.fmt_share(R.share(cell, 'F', 25))} / {F.fmt_share(R.share(cell, 'F', 50))} / {F.fmt_share(R.share(cell, 'F', 75))}. Die Kurve der Strafe steigt steil und knickt früh ab, Einfrieren und periodische "
-           "Neuplanung steigen fast linear: die Stellschraube ist der Preis der Änderung, nicht der Horizont.")
+           "Neuplanung steigen fast linear: die Stellschraube ist der Preis der Änderung, nicht der Horizont. Die Anteile sind an diesen Änderungszahlen abgelesen, kein Mindestbedarf: Ein Regler kann denselben Anteil schon mit weniger Änderungen erreichen.")
 
 st.markdown("**2 · Wie viel Neuplanen lohnt bei Kosten je Änderung** – Netto-Tabelle (Gewinn minus Kosten × Änderungen)")
 st.plotly_chart(V.net_figure(cell, cost), width="stretch", key="core_net")
@@ -260,8 +260,11 @@ else:
     with b2:
         st.dataframe(UI.accept_measured_frame(sd_cell), width="stretch", hide_index=True)
     st.dataframe(UI.accept_pairs_frame(sd_cell), width="stretch", hide_index=True)
-    st.caption("Gewinn gegenüber „nie annehmen“, Mittel ± Standardfehler, gepaart über die Instanzen. Die reine Erlös-Schwelle im Sinn von Littlewood (P2v) überträgt sich nicht auf das Straßennetz; "
-               "erst ein Zeit-Schattenpreis, der die Route mitrechnet, wirkt – und das nur bei hoher Ankunftsrate und hohen Erlösen. Neuoptimieren (L) bringt oft mehr als die Schwelle.")
+    _sd_all = R.sameday_cells(DATA)
+    _ls_wins = sum(c["pairs"]["P1pL-P1p"]["mean"] > c["pairs"]["P2-P1p"]["mean"] for c in _sd_all)
+    st.caption("Gewinn gegenüber „nie annehmen“, Mittel ± Standardfehler, gepaart über die Instanzen. P2v ist eine feste Erlös-Untergrenze, an die Regel von Littlewood nur angelehnt (dort hängt das Schutzniveau von der Nachfrageverteilung ab); "
+               "im Basisfall bringt sie nichts Belastbares. Der Zeit-Schattenpreis P2 rechnet die Route mit; ob sich eine Schwelle lohnt, hängt an der Zelle, unter anderem an der Ankunftsrate (bei 1 und 2 je Stunde kein belastbarer Unterschied zu P1p). "
+               f"Neuoptimieren (P1pL − P1p) bringt in {_ls_wins} von {len(_sd_all)} gemessenen Zellen mehr als die Schwelle (P2 − P1p).")
     with st.container():
         st.markdown(f"**Kalibriertabelle für µ und Fehlkalibrierung.** Je gemessener Zelle wurde µ auf 40 **getrennten Kalibrier-Seeds** (100000 bis 100039) aus einem Gitter gewählt und nie auf den Auswertungsseeds. Hier die Zelle {R.sameday_setting_text(sd_cell)}:")
         st.dataframe(UI.calibration_frame(sd_cell), width="stretch", hide_index=True)
@@ -338,8 +341,8 @@ gescheitert (Erlös weg, Strafe {CFG.pen}).
 Ankunftszeiten, die sich um mehr als 15 min ändern. (c) Neuplanungsereignisse mit mindestens einer Änderung. Die Aussage darf nicht am Maß hängen: die Demo zeigt alle drei.
 
 **Politiken.** **S0** kein Neuoptimieren. **R** volle Neuoptimierung nach jedem Ereignis. **F_k** die nächsten k Stopps je Fahrzeug fest. **P_λ** Zug nur, wenn die Fahrzeitersparnis größer ist als λ × zusätzlich geänderte Stopps (**Strafe in der Entscheidung**).
-**T_x** nur alle x Minuten. **H_h** Stopps der nächsten h Minuten fest (nur vorgerechnet). Warum die Strafe dem Einfrierhorizont überlegen ist, ist *abgeleitet, nicht getestet*: sie rangiert Züge nach Nutzen je Änderung, Einfrieren und Periodik
-sperren nach Ort bzw. Zeit, blind für den Nutzen.
+**T_x** nur alle x Minuten. **H_h** Stopps der nächsten h Minuten fest (nur vorgerechnet). Warum die Strafe dem Einfrierhorizont überlegen ist, ist *abgeleitet, nicht getestet*: Sie filtert die Züge der lokalen Suche (ausgeführt wird der erste verbessernde Zug, dessen Ersparnis λ × zusätzlich geänderte Stopps übersteigt;
+nach Nutzen je Änderung sortiert sie nicht), Einfrieren und Periodik sperren dagegen nach Ort bzw. Zeit, blind für den Nutzen.
 
 **Kosten je Änderung sind nicht λ.** Die **Kosten je Änderung** (Regler „Kosten je Planänderung“) sind ein **Preis in der Bewertung**: Netto-Gewinn = Gewinn − Kosten × Änderungen. Sie verschieben die Netto-Rechnung und den empfohlenen Regler, nicht die Simulation.
 Der **Reglerparameter λ** ist die **Strafe in der Entscheidung** der Politik P_λ. Beide sind nicht identisch; die App zeigt zu jedem Preis den besten Regler. Die Kosten je Änderung wurden **nicht in der Entscheidung gemessen**, sondern nachträglich angesetzt.

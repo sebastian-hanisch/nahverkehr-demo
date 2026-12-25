@@ -311,7 +311,7 @@ def accept_measured_frame(cell):
 def accept_pairs_frame(cell):
     """Gepaarte Vergleiche der Annahme-Messreihe (Gewinnunterschied Mittel ± SE, Siege / Niederlagen)."""
     labels = {"P1p-P1": "Erlös ≥ Fahrt statt alles Machbare (P1p − P1)", "P2-P1p": "Schattenpreis-Schwelle (P2 − P1p)",
-              "P2v-P1p": "reine Erlös-Schwelle à la Littlewood (P2v − P1p)", "P2m-P1p": "Nettomarge-Schwelle (P2m − P1p)",
+              "P2v-P1p": "feste Erlös-Untergrenze (P2v − P1p)", "P2m-P1p": "Nettomarge-Schwelle (P2m − P1p)",
               "P1pL-P1p": "Neuoptimieren (P1pL − P1p)", "P2L-P1pL": "Schwelle auf Neuoptimierung (P2L − P1pL)", "P4L-P2L": "Rollout (P4L − P2L)"}
     rows = []
     for k, lab in labels.items():

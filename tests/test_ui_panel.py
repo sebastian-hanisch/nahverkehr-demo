@@ -206,7 +206,7 @@ def test_accept_frames():
     assert a["Regel"].iloc[0] == "P1 (alles Machbare)" and a["Gewinn gegenüber „nie annehmen“"].iloc[0] == "618 ± 29" and a["angenommen"].iloc[0] == "15,0"
     assert a["Median [Q1; Q3]"].iloc[0] == "638 [452; 792]" and a["Regel"].tolist()[3] == "P1L"
     p = UI.accept_pairs_frame(sd)
-    assert p["Vergleich"].iloc[2] == "reine Erlös-Schwelle à la Littlewood (P2v − P1p)" and p["Unterschied"].iloc[2] == "-14 ± 11"
+    assert p["Vergleich"].iloc[2] == "feste Erlös-Untergrenze (P2v − P1p)" and p["Unterschied"].iloc[2] == "-14 ± 11"
     assert p["Siege / Niederlagen / Gleichstand"].iloc[1] == "35 / 20 / 5" and len(p) == 7
     c = UI.calibration_frame(sd)
     assert len(c) == 13 and c[c["µ"].str.contains("P2L")]["µ"].iloc[0] == "1,50  ◀ P2L" and c[c["µ"].str.contains("◀ P2$")]["µ"].iloc[0] == "3,00  ◀ P2"
